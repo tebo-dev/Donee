@@ -98,10 +98,11 @@ export function Appearance() {
         ref={trigger}
         type="button"
         className="appearance-trigger"
+        aria-label="Appearance"
+        title="Appearance"
         onClick={() => dialog.current?.showModal()}
       >
-        <Palette size={17} aria-hidden="true" />
-        Appearance
+        <Palette size={20} aria-hidden="true" />
       </button>
       <dialog
         ref={dialog}

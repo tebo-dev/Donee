@@ -58,15 +58,16 @@ button:disabled {
 }
 
 .app-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-6);
   padding: var(--space-6) clamp(1.25rem, 5vw, 4rem);
   border-bottom: 1px solid var(--color-border);
 }
 
 .brand {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -207,8 +208,8 @@ body {
 .header-actions {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: 8px;
-  margin-left: auto;
 }
 .header-actions .appearance-trigger {
   margin-left: 0;
@@ -221,14 +222,9 @@ body {
   border-color: var(--color-accent);
   color: var(--color-accent);
 }
-@media (max-width: 480px) {
-  .app-header:has(.pomodoro-trigger) {
-    flex-wrap: wrap;
+@media (max-width: 720px) {
+  .app-header {
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
-    padding: 16px 20px;
-  }
-  .app-header:has(.pomodoro-trigger) .header-actions {
-    width: 100%;
-    justify-content: flex-end;
   }
 }

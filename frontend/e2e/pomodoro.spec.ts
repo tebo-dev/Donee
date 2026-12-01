@@ -212,6 +212,28 @@ test('Pomodoro remains accessible in every theme and fits small screens', async 
   }
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 960 });
+    for (const control of [
+      page.getByRole('button', { name: 'Appearance', exact: true }),
+      page.getByRole('link', { name: 'Pomodoro', exact: true }),
+    ]) {
+      await expect(control).toHaveText('');
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+    }
+    if (width > 720) {
+      const edition = (await page
+        .locator('.app-header .edition')
+        .boundingBox())!;
+      const clock = (await page.getByRole('timer').boundingBox())!;
+      expect(Math.abs(edition.x + edition.width / 2 - width / 2)).toBeLessThan(
+        1,
+      );
+      expect(
+        Math.abs(edition.x + edition.width / 2 - (clock.x + clock.width / 2)),
+      ).toBeLessThan(1);
+    }
+
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight';
 import { FolderSimple } from '@phosphor-icons/react/dist/csr/FolderSimple';
@@ -8,35 +8,21 @@ import { useWorkspaces } from './queries';
 import { useWorkspaceShell } from './workspace-context';
 import { createdDate } from './contracts';
 import { WorkspaceError } from './WorkspaceError';
+import { useWorkspaceShortcuts } from './useWorkspaceShortcuts';
 
 export function WorkspaceListPage() {
   const query = useWorkspaces();
   const { createWorkspace } = useWorkspaceShell();
   const [filter, setFilter] = useState('');
-  const links = useRef<(HTMLAnchorElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useWorkspaceShortcuts({ listRef, searchRef, onCreate: createWorkspace });
   const spaces =
     query.data?.workspaces.filter((workspace) =>
       workspace.name
         .toLocaleLowerCase()
         .includes(filter.trim().toLocaleLowerCase()),
     ) || [];
-  function navigateList(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
-      return;
-    const target = event.target;
-    if (!(target instanceof HTMLAnchorElement)) return;
-    const index = links.current.indexOf(target);
-    let next: number;
-    if (event.key === 'j' || event.key === 'ArrowDown')
-      next = Math.min(spaces.length - 1, index + 1);
-    else if (event.key === 'k' || event.key === 'ArrowUp')
-      next = Math.max(0, index - 1);
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = spaces.length - 1;
-    else return;
-    event.preventDefault();
-    links.current[next]?.focus();
-  }
   if (query.isPending)
     return (
       <p className="workspace-loading" role="status">
@@ -90,28 +76,21 @@ export function WorkspaceListPage() {
           <div className="workspace-search">
             <MagnifyingGlass size={16} aria-hidden="true" />
             <input
+              ref={searchRef}
               type="search"
               aria-label="Find a workspace"
               placeholder="Find a space…"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  links.current[0]?.focus();
-                }
-              }}
             />
           </div>
         </div>
         {spaces.length > 0 ? (
-          <div className="workspace-list" onKeyDown={navigateList}>
-            {spaces.map((workspace, index) => (
+          <div className="workspace-list" ref={listRef}>
+            {spaces.map((workspace) => (
               <Link
                 key={workspace.id}
-                ref={(node) => {
-                  links.current[index] = node;
-                }}
+                data-workspace-link
                 className="workspace-row"
                 to={`/workspaces/${workspace.id}`}
                 aria-label={`Open ${workspace.name}`}
@@ -163,8 +142,10 @@ export function WorkspaceListPage() {
           </span>
           <span className="directory-keys">
             <kbd>j</kbd>
-            <kbd>k</kbd> move <span>/</span>
-            <kbd>↵</kbd> open
+            <kbd>k</kbd> move <span>·</span>
+            <kbd>l</kbd> / <kbd>↵</kbd> open <span>·</span>
+            <kbd>/</kbd> search <span>·</span>
+            <kbd>a</kbd> add
           </span>
         </div>
       </section>

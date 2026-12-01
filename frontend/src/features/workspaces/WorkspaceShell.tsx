@@ -7,6 +7,7 @@ import { SquaresFour } from '@phosphor-icons/react/dist/csr/SquaresFour';
 import { SignOut } from '@phosphor-icons/react/dist/csr/SignOut';
 import { UserCircle } from '@phosphor-icons/react/dist/csr/UserCircle';
 import { useAuth } from '../auth/auth-context';
+import { Coffee } from '@phosphor-icons/react/dist/csr/Coffee';
 import { PixelComputer } from '../../components/PixelComputer';
 import { useWorkspace, useWorkspaces } from './queries';
 import { CreateWorkspace } from './CreateWorkspace';
@@ -116,6 +117,16 @@ export function WorkspaceShell() {
           </button>
           <div className="sidebar-companion">
             <PixelComputer />
+            <a
+              className="sidebar-support"
+              href="https://buymeacoffee.com/tebo.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Support Donee on Buy Me a Coffee (opens in a new tab)"
+            >
+              <Coffee size={17} aria-hidden="true" />
+              Support
+            </a>
           </div>
           <div className="sidebar-account">
             <Link className="sidebar-link" to="/account">

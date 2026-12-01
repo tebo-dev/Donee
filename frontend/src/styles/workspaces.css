@@ -109,6 +109,10 @@
   min-height: 40px;
 }
 .sidebar-companion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: auto 12px 24px;
   padding: 22px 0 0;
   border-top: 1px solid var(--color-border);
@@ -598,7 +602,6 @@ kbd {
   .sidebar-intro,
   .sidebar-section-heading,
   .sidebar-spaces,
-  .sidebar-companion,
   .sidebar-create {
     display: none;
   }
@@ -778,5 +781,40 @@ kbd {
   }
   .workspace-shell {
     border-radius: 8px;
+  }
+}
+
+.sidebar-support {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  color: var(--color-accent);
+  background: var(--color-selected);
+  font: 10px/1.6 var(--font-mono);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-support:hover {
+    border-color: var(--color-accent);
+  }
+}
+@media (max-width: 720px) {
+  .sidebar-companion {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+    padding: 8px 12px 0;
+  }
+  .sidebar-companion .pixel-computer {
+    width: 28px;
+    height: 28px;
+  }
+  .sidebar-account {
+    grid-column: 2;
+    grid-row: 1;
   }
 }

@@ -469,3 +469,92 @@ test('workspace deletion requires confirmation and preserves the workspace for r
     page.getByRole('link', { name: 'Open My Space', exact: true }),
   ).toHaveCount(0);
 });
+
+test('workspace shortcuts work on arrival and outside rows without stealing typing or dialog keys', async ({
+  page,
+  request,
+}) => {
+  const account = await seed(request);
+  await create(request, account.headers, 'Weekend plans');
+  await openSpaces(page, account.token);
+  const rows = page.locator('[data-workspace-link]');
+  await expect(rows).toHaveCount(2);
+  await page.keyboard.press('j');
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('j');
+  await expect(rows.last()).toBeFocused();
+  await page.keyboard.press('k');
+  await expect(rows.first()).toBeFocused();
+  await page.getByRole('heading', { name: 'Your corners' }).click();
+  await page.keyboard.press('k');
+  await expect(rows.last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(rows.last()).toBeFocused();
+  await page.keyboard.press('/');
+  const search = page.getByRole('searchbox', { name: 'Find a workspace' });
+  await expect(search).toBeFocused();
+  await search.fill('Weekend');
+  await page.keyboard.press('Escape');
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(
+    page.getByRole('heading', { name: 'Weekend plans', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('link', { name: 'Back to all spaces', exact: true })
+    .click();
+  await expect(search).toBeVisible();
+  await page.keyboard.press('/');
+  await page.keyboard.type('jka/l');
+  await expect(search).toHaveValue('jka/l');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('main')).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page
+    .getByRole('main')
+    .dispatchEvent('keydown', { key: '/', code: 'Digit7', shiftKey: true });
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('a');
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await page.getByRole('dialog').getByLabel('Workspace name').fill('jka/l');
+  await expect(
+    page.getByRole('dialog').getByLabel('Workspace name'),
+  ).toHaveValue('jka/l');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.keyboard.press('a');
+  await page.keyboard.press('/');
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('heading', { name: 'Appearance', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  const support = page.getByRole('link', {
+    name: 'Support Donee on Buy Me a Coffee (opens in a new tab)',
+  });
+  await expect(support).toHaveAttribute(
+    'href',
+    'https://buymeacoffee.com/tebo.dev',
+  );
+  await expect(support).toHaveAttribute('target', '_blank');
+  await expect(support).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(support).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(support).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('link', { name: 'Pomodoro', exact: true }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.keyboard.press('a');
+  await page.keyboard.press('/');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(search).toHaveCount(0);
+});

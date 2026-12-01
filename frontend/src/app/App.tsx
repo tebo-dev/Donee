@@ -75,7 +75,20 @@ function AppContent() {
   const workspaceRoute = pathname.startsWith('/workspaces');
   useEffect(() => {
     document.title = `${titles[pathname] || (pathname.startsWith('/workspaces') ? 'Your spaces' : 'A quiet corner')} / Donee`;
+    const initialFocus = document.activeElement;
     const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      // Navigation focus must not override a shortcut, typing, or an opened dialog.
+      if (
+        document.querySelector('dialog[open]') ||
+        (active !== initialFocus && active !== document.body) ||
+        (active instanceof HTMLElement &&
+          (active.isContentEditable ||
+            active.closest(
+              'input, textarea, select, [role="textbox"], [role="combobox"]',
+            )))
+      )
+        return;
       const target =
         document.querySelector<HTMLElement>('#auth-title') ||
         document.querySelector<HTMLElement>('#main-content');
@@ -98,6 +111,8 @@ function AppContent() {
           {session.status === 'authenticated' && (
             <Link
               className="appearance-trigger pomodoro-trigger"
+              aria-label="Pomodoro"
+              title="Pomodoro"
               to="/pomodoro"
               state={
                 pathname === '/pomodoro'
@@ -106,8 +121,7 @@ function AppContent() {
               }
               aria-current={pathname === '/pomodoro' ? 'page' : undefined}
             >
-              <Timer size={17} aria-hidden="true" />
-              <span>Pomodoro</span>
+              <Timer size={20} aria-hidden="true" />
             </Link>
           )}
           <Appearance />
