@@ -1,3 +1,4 @@
+import { verifyEmailInBrowser } from './registration';
 import { test } from './fixtures';
 import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -146,10 +147,8 @@ test('registration requires explicit terms agreement and sends the accepted poli
 }) => {
   const suffix = crypto.randomUUID().slice(0, 8);
   await page.goto('/register');
+  await verifyEmailInBrowser(page, `legal_${suffix}@example.com`);
   await page.getByLabel('Username', { exact: true }).fill(`legal_${suffix}`);
-  await page
-    .getByLabel('Email address', { exact: true })
-    .fill(`legal_${suffix}@example.com`);
   await page
     .getByLabel('Password', { exact: true })
     .fill('a-valid-password-123');

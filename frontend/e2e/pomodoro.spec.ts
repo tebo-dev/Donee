@@ -1,3 +1,4 @@
+import { verifyEmail } from './registration';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test } from './fixtures';
@@ -14,7 +15,11 @@ async function seed(request: APIRequestContext) {
   expect(
     (
       await request.post('/api/auth/register', {
-        data: { ...account, ...registrationAgreement },
+        data: {
+          ...account,
+          ...registrationAgreement,
+          registration_token: await verifyEmail(request, account.email),
+        },
       })
     ).status(),
   ).toBe(201);

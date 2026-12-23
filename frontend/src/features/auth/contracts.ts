@@ -54,3 +54,12 @@ export const messageSchema = z.object({ message: z.string() });
 export type User = z.infer<typeof userSchema>;
 
 export type TokenPair = z.infer<typeof tokenSchema>;
+
+export const registrationChallengeSchema = z.object({
+  challenge_id: z.string().uuid(),
+  message: z.string(),
+});
+export const registrationGrantSchema = z.object({
+  registration_token: z.string().length(64),
+  expires_in: z.number().int().positive(),
+});

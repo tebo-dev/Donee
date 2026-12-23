@@ -1,3 +1,4 @@
+import { verifyEmail } from './registration';
 import { registrationAgreement } from './legal-agreement';
 import { test } from './fixtures';
 import { rememberSession, installSession } from './session';
@@ -26,7 +27,11 @@ async function seed(request: APIRequestContext) {
   expect(
     (
       await request.post('/api/auth/register', {
-        data: { ...account, ...registrationAgreement },
+        data: {
+          ...account,
+          ...registrationAgreement,
+          registration_token: await verifyEmail(request, account.email),
+        },
       })
     ).status(),
   ).toBe(201);

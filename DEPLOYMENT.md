@@ -68,9 +68,9 @@ the installed psycopg2 driver. Preserve URL encoding in credentials (for
 example `%40` for `@`); Alembic handles these escapes. Give the migration role
 permission to create and alter the schema.
 
-Railway's pre-deploy step applies all revisions through `63a9c72d8e10`, including
+Railway's pre-deploy step applies all revisions through `6c5ab4466702`, including
 the initial schema, authentication/session tables, task contract changes, and
-registration policy receipts. It does not seed accounts or infer past assent.
+registration policy receipts, and email-first registration challenges. It does not seed accounts or infer past assent.
 Use a fresh database for launch. For an existing database, back it up and review
 the migration history before deployment; do not stamp an unmigrated schema as
 current. Migrations run while the previous deployment may still be serving, so
@@ -159,3 +159,20 @@ invalidation remain in place. Authentication changes clear the query client;
 private API responses and signed download addresses are not put in a CDN cache.
 See the local performance report under `docs/` for measurements and remaining
 verification work.
+
+
+## Email-first registration rollout
+
+Revision `6c5ab4466702` adds nullable `users.email_verified_at` and temporary
+`registration_challenges`. Existing accounts are preserved without backfilled
+verification dates. Apply this additive migration before deploying the updated
+backend. No new environment variables or email provider are needed.
+
+Signup now calls `POST /auth/registration-code` with email, then
+`POST /auth/verify-registration-code` with email, challenge_id and code. Send the
+returned registration_token to `POST /auth/register` with the existing credential
+and policy fields. Old clients without a proof receive 422 and must reload.
+
+Publish both frontend and backend. Verify Mailgun delivers to an inbox you
+control, existing login/recovery still work, and direct unverified registration
+is rejected. A migration alone does not update the running API.

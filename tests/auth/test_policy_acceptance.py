@@ -15,6 +15,7 @@ from alembic.operations import Operations
 from app.models.auth.policy_acceptance import PolicyAcceptance
 from app.models.auth.user import User
 from app.models.workspace.workspace import Workspace
+from tests.utils import registration_token
 
 
 def payload():
@@ -63,7 +64,9 @@ def test_receipt_is_persisted_with_server_time_and_not_replaced_on_duplicate(
 ):
     """One account gets one minimal receipt, with no client-provided timestamp."""
     before = datetime.now(timezone.utc).replace(microsecond=0)
-    response = client.post("/auth/register", json=payload())
+    data = payload()
+    data["registration_token"] = registration_token(client, data["email"])
+    response = client.post("/auth/register", json=data)
     assert response.status_code == 201
     user_id = UUID(response.json()["id"])
     db_session.expire_all()
@@ -72,7 +75,8 @@ def test_receipt_is_persisted_with_server_time_and_not_replaced_on_duplicate(
     assert receipt.acceptable_use_version == "2026-10-26"
     accepted_at = receipt.accepted_at.replace(tzinfo=timezone.utc)
     assert before <= accepted_at <= datetime.now(timezone.utc)
-    assert client.post("/auth/register", json=payload()).status_code == 409
+    data["registration_token"] = registration_token(client, data["email"])
+    assert client.post("/auth/register", json=data).status_code == 409
     db_session.expire_all()
     assert (
         db_session.get(PolicyAcceptance, user_id).accepted_at.replace(
@@ -94,8 +98,10 @@ def test_failed_registration_rolls_back_account_workspace_and_receipt(
     monkeypatch.setattr(
         "app.services.auth.auth_service.create_default_workspace_for_user", fail
     )
+    data = payload()
+    data["registration_token"] = registration_token(client, data["email"])
     with pytest.raises(RuntimeError, match="simulated workspace failure"):
-        client.post("/auth/register", json=payload())
+        client.post("/auth/register", json=data)
     for model in (User, Workspace, PolicyAcceptance):
         assert db_session.scalar(select(func.count()).select_from(model)) == 0
 

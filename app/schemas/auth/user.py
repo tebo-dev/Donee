@@ -31,6 +31,7 @@ class UserCreate(AuthInput):
     email: EmailStr
     username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=8, max_length=128)
+    registration_token: str = Field(min_length=64, max_length=64)
     terms_accepted: StrictBool
     terms_version: str = Field(min_length=1, max_length=40)
     acceptable_use_version: str = Field(min_length=1, max_length=40)
@@ -97,3 +98,22 @@ class RefreshRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     refresh_token: str = Field(min_length=40, max_length=256)
+
+
+class RegistrationEmail(AuthInput):
+    email: EmailStr
+
+
+class RegistrationCode(RegistrationEmail):
+    challenge_id: UUID
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class RegistrationChallengeOut(BaseModel):
+    challenge_id: UUID
+    message: str = "Check your email for a verification code."
+
+
+class RegistrationGrant(BaseModel):
+    registration_token: str
+    expires_in: int

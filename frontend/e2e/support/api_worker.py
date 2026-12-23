@@ -14,8 +14,12 @@ from app.main import app as api
 from app.models.auth.rate_limit import RateLimit
 from app.models.workspace.workspace import Workspace
 from app.models.workspace.workspace_member import WorkspaceMember
-from app.schemas.auth.user import UserCreate
+from app.schemas.auth.user import RegistrationCode, UserCreate
 from app.services.auth.auth_service import register_user
+from app.services.auth.registration_service import (
+    request_registration_code,
+    verify_registration_code,
+)
 
 
 def main():
@@ -95,6 +99,11 @@ def main():
                 side_effect=lambda key: objects.pop(key, None),
             ),
             patch("app.services.auth.auth_service.send_email"),
+            patch("app.services.auth.registration_service.send_email"),
+            patch(
+                "app.services.auth.registration_service.gen_random_code",
+                return_value="654321",
+            ),
             patch("app.services.auth.password_reset_service.send_email"),
             patch(
                 "app.services.auth.password_reset_service.gen_random_code",
@@ -104,10 +113,21 @@ def main():
             # Membership has no public management endpoint yet. Seed a viewer
             # only in this temporary test database to exercise real access checks.
             with SessionLocal() as db:
+
+                def proof(email):
+                    challenge_id = request_registration_code(db, email)
+                    return verify_registration_code(
+                        db,
+                        RegistrationCode(
+                            email=email, challenge_id=challenge_id, code="654321"
+                        ),
+                    ).registration_token
+
                 owner = register_user(
                     db,
                     UserCreate(
                         email="workspace-owner@example.com",
+                        registration_token=proof("workspace-owner@example.com"),
                         username="space_owner",
                         password="workspace-fixture-123",
                         terms_accepted=True,
@@ -119,6 +139,7 @@ def main():
                     db,
                     UserCreate(
                         email="workspace-viewer@example.com",
+                        registration_token=proof("workspace-viewer@example.com"),
                         username="space_viewer",
                         password="workspace-fixture-123",
                         terms_accepted=True,

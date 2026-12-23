@@ -53,6 +53,10 @@ def mailbox(monkeypatch):
     monkeypatch.setattr(
         "app.services.auth.password_reset_service.gen_random_code", lambda: "123456"
     )
+    monkeypatch.setattr("app.services.auth.registration_service.send_email", send)
+    monkeypatch.setattr(
+        "app.services.auth.registration_service.gen_random_code", lambda: "654321"
+    )
     return messages
 
 

@@ -1,5 +1,7 @@
 """Import necessary libraries for authentication service."""
 
+from datetime import datetime, timezone
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,7 @@ from app.models.auth.policy_acceptance import PolicyAcceptance
 from app.models.auth.user import User
 from app.schemas.auth.user import Token, UserCreate
 from app.services.auth.email_service import send_email
+from app.services.auth.registration_service import consume_registration
 from app.services.auth.session_service import create_session, lock_user
 from app.services.workspace.workspace_service import create_default_workspace_for_user
 
@@ -39,6 +42,8 @@ def get_user_by_username(db: Session, username: str) -> User | None:
 def register_user(db: Session, user_create: UserCreate) -> User:
     """Create a new user."""
 
+    consume_registration(db, str(user_create.email), user_create.registration_token)
+
     if get_user_by_email(db, user_create.email):
         raise ExistingEmail()
 
@@ -52,6 +57,7 @@ def register_user(db: Session, user_create: UserCreate) -> User:
         username=user_create.username,
         password_hash=hashed,
         is_active=True,
+        email_verified_at=datetime.now(timezone.utc),
     )
 
     db.add(user)

@@ -11,8 +11,22 @@ from app.core.jwt_handler import decode_access_token
 from app.core.rate_limit import enforce_auth_limit
 from app.db.session import get_db
 from app.models.auth.user import User
-from app.schemas.auth.user import RefreshRequest, Token, UserCreate, UserLogin, UserOut
+from app.schemas.auth.user import (
+    RefreshRequest,
+    RegistrationChallengeOut,
+    RegistrationCode,
+    RegistrationEmail,
+    RegistrationGrant,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserOut,
+)
 from app.services.auth.auth_service import login_user, register_user
+from app.services.auth.registration_service import (
+    request_registration_code,
+    verify_registration_code,
+)
 from app.services.auth.session_service import (
     refresh_session,
     revoke_all_sessions,
@@ -86,3 +100,29 @@ def logout_all(user: User = Depends(get_current_user), db: Session = Depends(get
     """Immediately revoke every session belonging to the authenticated user."""
     revoke_all_sessions(db, user.id)
     return {"message": "Signed out everywhere successfully."}
+
+
+@router.post("/registration-code", response_model=RegistrationChallengeOut)
+def registration_code(
+    payload: RegistrationEmail,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    enforce_auth_limit(db, request, "registration-send", str(payload.email))
+    return RegistrationChallengeOut(
+        challenge_id=request_registration_code(db, str(payload.email))
+    )
+
+
+@router.post("/verify-registration-code", response_model=RegistrationGrant)
+def registration_verify(
+    payload: RegistrationCode,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    enforce_auth_limit(db, request, "registration-verify", str(payload.email))
+    return verify_registration_code(db, payload)

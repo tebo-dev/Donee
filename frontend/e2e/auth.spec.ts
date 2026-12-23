@@ -1,3 +1,4 @@
+import { verifyEmail, verifyEmailInBrowser } from './registration';
 import { registrationAgreement } from './legal-agreement';
 import { test } from './fixtures';
 import { expect, type Page, type APIRequestContext } from '@playwright/test';
@@ -15,7 +16,11 @@ function identity() {
 async function seed(request: APIRequestContext) {
   const user = identity();
   const response = await request.post('/api/auth/register', {
-    data: { ...user, ...registrationAgreement },
+    data: {
+      ...user,
+      ...registrationAgreement,
+      registration_token: await verifyEmail(request, user.email),
+    },
   });
   expect(response.status()).toBe(201);
   return user;
@@ -46,9 +51,9 @@ test('registration validates confirmation, handles real sign-in, restores the se
       requests.push(request.postDataJSON());
   });
   await page.goto('/register');
+  await verifyEmailInBrowser(page, user.email);
   await page.getByRole('checkbox', { name: /I agree to the/ }).check();
   await page.getByLabel('Username', { exact: true }).fill(user.username);
-  await page.getByLabel('Email address').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page
     .getByLabel('Confirm password', { exact: true })
@@ -62,7 +67,13 @@ test('registration validates confirmation, handles real sign-in, restores the se
   await expect(page.getByRole('status')).toContainText(
     'Your account is ready.',
   );
-  expect(requests).toEqual([{ ...user, ...registrationAgreement }]);
+  expect(requests).toEqual([
+    expect.objectContaining({
+      ...user,
+      ...registrationAgreement,
+      registration_token: expect.any(String),
+    }),
+  ]);
   await signIn(page, user.email, 'incorrect-password');
   await expect(page.getByRole('alert')).toHaveText('Invalid credentials.');
   await signIn(page, user.email);
@@ -162,9 +173,9 @@ test('duplicate registration is reported without losing the form', async ({
 }) => {
   const user = await seed(request);
   await page.goto('/register');
+  await verifyEmailInBrowser(page, user.email);
   await page.getByRole('checkbox', { name: /I agree to the/ }).check();
   await page.getByLabel('Username', { exact: true }).fill(user.username);
-  await page.getByLabel('Email address').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Make it mine' }).click();

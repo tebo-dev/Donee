@@ -1,3 +1,4 @@
+import { verifyEmail } from './registration';
 import { expect } from '@playwright/test';
 import { test } from './fixtures';
 import { registrationAgreement } from './legal-agreement';
@@ -16,7 +17,11 @@ test('task loading overlaps workspace detail and fresh navigation reuses the cac
   expect(
     (
       await request.post('/api/auth/register', {
-        data: { ...credentials, ...registrationAgreement },
+        data: {
+          ...credentials,
+          ...registrationAgreement,
+          registration_token: await verifyEmail(request, credentials.email),
+        },
       })
     ).status(),
   ).toBe(201);
