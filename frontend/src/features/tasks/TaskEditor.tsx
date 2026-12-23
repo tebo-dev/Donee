@@ -117,7 +117,9 @@ export function TaskEditor({
             {task.completed_at && (
               <div>
                 <dt>Completed</dt>
-                <dd>{new Date(task.completed_at).toLocaleString()}</dd>
+                <dd>
+                  <time dateTime={task.completed_at}>{task.completed_at}</time>
+                </dd>
               </div>
             )}
           </dl>

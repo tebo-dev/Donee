@@ -470,6 +470,22 @@ test('workspace deletion requires confirmation and preserves the workspace for r
   ).toHaveCount(0);
 });
 
+test('workspace navigation and creation work with a trailing slash', async ({
+  page,
+  request,
+}) => {
+  const account = await seed(request);
+  await openSpaces(page, account.token, '/workspaces/');
+  const row = page.locator('[data-workspace-link]').first();
+  await expect(row).toBeVisible();
+  await page.keyboard.press('j');
+  await expect(row).toBeFocused();
+  await page.keyboard.press('a');
+  await expect(
+    page.getByRole('dialog').getByLabel('Workspace name'),
+  ).toBeVisible();
+});
+
 test('workspace shortcuts work on arrival and outside rows without stealing typing or dialog keys', async ({
   page,
   request,

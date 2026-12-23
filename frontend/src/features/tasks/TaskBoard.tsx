@@ -64,6 +64,14 @@ export function TaskBoard({
     offset,
   });
   const tagQuery = useTags(workspaceId);
+  if (
+    tag &&
+    tagQuery.isSuccess &&
+    !tagQuery.data.tags.some((item) => item.id === tag)
+  ) {
+    setTag('');
+    setOffset(0);
+  }
   // After deleting the last row of a page, return to the nearest valid page.
   if (query.data && offset > 0 && offset >= query.data.total) {
     setOffset(Math.max(0, Math.ceil(query.data.total / 50) - 1) * 50);
@@ -377,16 +385,15 @@ export function TaskBoard({
         </button>
       </div>
       <FormError message={query.error?.message || toggle.error?.message} />
-      {query.isError && (
+      {query.isError ? (
         <button className="secondary" onClick={() => void query.refetch()}>
           Retry tasks
         </button>
-      )}
-      {query.isPending ? (
+      ) : query.isPending ? (
         <p className="task-empty" role="status">
           Gathering your tasks…
         </p>
-      ) : !query.isError && counts?.total === 0 ? (
+      ) : counts?.total === 0 ? (
         <div className="task-empty">
           <PixelComputer large />
           <h3>No tasks yet.</h3>

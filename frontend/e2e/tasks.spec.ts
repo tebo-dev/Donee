@@ -207,12 +207,19 @@ test('tags and link attachments persist; rename and removal use real routes', as
     await request.get(`/api/tasks/${task.id}`, { headers: account.headers })
   ).json();
   expect(persisted.tags.total).toBe(0);
+  await page.getByLabel('Filter tag').selectOption({ label: 'Ideas' });
+  await expect(page.getByText('Nothing in this view.')).toBeVisible();
   await page.getByRole('button', { name: 'Manage tags' }).click();
   await dialog.getByRole('button', { name: 'Delete Ideas' }).click();
   await dialog.getByRole('button', { name: 'Delete tag', exact: true }).click();
   await expect(
     dialog.getByRole('button', { name: 'Edit Ideas' }),
   ).not.toBeVisible();
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(page.getByLabel('Filter tag')).toHaveValue('');
+  await expect(
+    page.getByRole('button', { name: /Research a small idea.*To do/ }),
+  ).toBeVisible();
 });
 
 test('keyboard navigation, dirty-close confirmation and failed saves preserve drafts', async ({
@@ -366,6 +373,11 @@ test('failed loading, invalid links and foreign task IDs do not expose task data
   await page.route('**/api/tasks?**', (route) => route.abort());
   await open(page, account);
   await expect(page.getByRole('alert')).toContainText('Cannot reach Donee');
+  await expect(page.getByText('Nothing in this view.')).toHaveCount(0);
+  await expect(page.getByText('0 of 0 tasks')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Show all tasks' }),
+  ).toHaveCount(0);
   await page.unroute('**/api/tasks?**');
   await page.getByRole('button', { name: 'Retry tasks' }).click();
   await expect(page.getByText('No tasks yet.')).toBeVisible();
@@ -494,6 +506,9 @@ test('editing completed task details preserves status and completion metadata', 
     })
   ).json();
   await open(page, account, `?task=${task.id}`);
+  await expect(page.locator('.task-detail-dates time')).toHaveText(
+    completed.completed_at,
+  );
   await page.getByRole('button', { name: 'Edit task', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog

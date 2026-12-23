@@ -14,7 +14,6 @@ export function useWorkspaceShortcuts({
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
       if (
-        pathname !== '/workspaces' ||
         window.location.pathname !== pathname ||
         event.defaultPrevented ||
         event.ctrlKey ||
