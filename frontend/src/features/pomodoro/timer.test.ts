@@ -59,6 +59,29 @@ describe('Pomodoro timer', () => {
       initialTimer(50),
     );
   });
+  it('keeps the timer and announcement working when browser audio is blocked', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('Audio unavailable');
+        }
+      },
+    );
+    const { result, unmount } = renderHook(() => usePomodoroTimer());
+    try {
+      act(() => result.current.start());
+      act(() => {
+        vi.setSystemTime(Date.now() + 25 * 60_000);
+        window.dispatchEvent(new Event('focus'));
+      });
+      expect(result.current.state.announcement).toContain('Focus complete');
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
+  });
   it('catches up after a sleeping tab and releases its interval on unmount', () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);

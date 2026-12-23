@@ -89,6 +89,9 @@ test('Pomodoro replaces the workspace, supports both presets and preserves the t
   await page.clock.fastForward(2000);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const paused = await page.getByRole('timer').getAttribute('aria-label');
+  await expect(page).toHaveTitle(
+    paused!.split(' ')[0] + ' Focus \u00b7 Paused | Pomodoro / Donee',
+  );
   expect(paused).not.toBe('25:00 remaining');
   await page.clock.fastForward(10_000);
   await expect(page.getByRole('timer')).toHaveAttribute('aria-label', paused!);
@@ -115,10 +118,56 @@ test('Pomodoro replaces the workspace, supports both presets and preserves the t
     'aria-label',
     '50:00 remaining',
   );
+  await expect(page).toHaveTitle('50:00 Focus | Pomodoro / Donee');
   await page.keyboard.press('a');
   await page.keyboard.press('/');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Search tasks')).toHaveCount(0);
+});
+
+test('the tab follows the countdown and each phase chimes once, including away from the clock', async ({
+  page,
+  request,
+}) => {
+  await open(page, await seed(request));
+  await page.clock.install();
+  // Observe the real Web Audio notes without replacing the browser's audio graph.
+  const notes = await page.evaluateHandle(() => {
+    const frequencies: number[] = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      frequencies.push(this.frequency.value);
+      start.call(this, when);
+    };
+    return frequencies;
+  });
+  await expect(page).toHaveTitle('25:00 Focus | Pomodoro / Donee');
+  await page.getByRole('button', { name: 'Start focus' }).click();
+  await page.clock.fastForward(2000);
+  await expect(page).toHaveTitle(/^24:5\d Focus/);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(page).toHaveTitle('25:00 Focus | Pomodoro / Donee');
+  expect(await notes.jsonValue()).toEqual([]);
+
+  await page.getByRole('button', { name: 'Start focus' }).click();
+  await page.getByRole('link', { name: 'Back to workspace' }).click();
+  await expect(page).toHaveTitle('Your spaces / Donee');
+  await page.clock.fastForward(25 * 60_000);
+  await expect
+    .poll(() => notes.evaluate((list) => list.length))
+    .toBeGreaterThan(0);
+  const intoBreak = await notes.jsonValue();
+  await page.getByRole('link', { name: 'Pomodoro', exact: true }).click();
+  await expect(page).toHaveTitle('05:00 Break | Pomodoro / Donee');
+  expect(await notes.jsonValue()).toEqual(intoBreak);
+
+  await page.getByRole('button', { name: 'Start break' }).click();
+  await page.clock.fastForward(5 * 60_000);
+  await expect(page).toHaveTitle('25:00 Focus | Pomodoro / Donee');
+  await page.clock.fastForward(5000);
+  const intoFocus = (await notes.jsonValue()).slice(intoBreak.length);
+  expect(intoFocus).toHaveLength(intoBreak.length);
+  expect(intoFocus[0]).toBeLessThan(intoBreak[0]);
 });
 
 test('workspace selection lists only incomplete tasks and handles switching, empty and failed loads', async ({

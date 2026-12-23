@@ -58,7 +58,6 @@ const titles: Record<string, string> = {
   '/verify-reset-code': 'Check your code',
   '/reset-password': 'Choose a password',
   '/account': 'Your account',
-  '/pomodoro': 'Pomodoro',
 };
 
 export function App() {
@@ -74,7 +73,9 @@ function AppContent() {
   const { session } = useAuth();
   const workspaceRoute = pathname.startsWith('/workspaces');
   useEffect(() => {
-    document.title = `${titles[pathname] || (pathname.startsWith('/workspaces') ? 'Your spaces' : 'A quiet corner')} / Donee`;
+    // Pomodoro owns its live countdown title.
+    if (!/^\/pomodoro\/?$/i.test(pathname))
+      document.title = `${titles[pathname] || (pathname.startsWith('/workspaces') ? 'Your spaces' : 'A quiet corner')} / Donee`;
     const initialFocus = document.activeElement;
     const frame = requestAnimationFrame(() => {
       const active = document.activeElement;

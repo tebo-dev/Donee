@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Play } from '@phosphor-icons/react/dist/csr/Play';
 import { Pause } from '@phosphor-icons/react/dist/csr/Pause';
@@ -78,7 +78,7 @@ function IncompleteTasks({ workspaceId }: { workspaceId: string }) {
 }
 
 export function PomodoroPage() {
-  const { state, dispatch, workspaceId, setWorkspaceId } = usePomodoro();
+  const { state, dispatch, start, workspaceId, setWorkspaceId } = usePomodoro();
   const workspaces = useWorkspaces();
   const location = useLocation();
   const from: unknown = location.state?.from;
@@ -92,6 +92,12 @@ export function PomodoroPage() {
   const running = state.deadline !== null;
   const paused =
     !running && state.remainingMs < duration(state.preset, state.phase);
+  const time = formatTime(state.remainingMs);
+  const phase = state.phase === 'focus' ? 'Focus' : 'Break';
+  const label = paused ? phase + ' · Paused' : phase;
+  useEffect(() => {
+    document.title = time + ' ' + label + ' | Pomodoro / Donee';
+  }, [time, label]);
   return (
     <main id="main-content" tabIndex={-1} className="pomodoro-page">
       <section
@@ -99,11 +105,8 @@ export function PomodoroPage() {
         aria-labelledby="pomodoro-title"
       >
         <h1 id="pomodoro-title">Pomodoro</h1>
-        <p className="pomodoro-phase">
-          {state.phase === 'focus' ? 'Focus' : 'Break'}
-          {paused ? ' · Paused' : ''}
-        </p>
-        <PixelClock time={formatTime(state.remainingMs)} />
+        <p className="pomodoro-phase">{label}</p>
+        <PixelClock time={time} />
         <fieldset className="pomodoro-presets" disabled={running}>
           <legend>Focus / break · minutes</legend>
           {([25, 50] as const).map((preset) => (
@@ -125,7 +128,7 @@ export function PomodoroPage() {
           <button
             className="primary"
             onClick={() =>
-              dispatch({ type: running ? 'pause' : 'start', now: Date.now() })
+              running ? dispatch({ type: 'pause', now: Date.now() }) : start()
             }
           >
             {running ? (
