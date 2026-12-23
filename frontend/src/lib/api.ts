@@ -11,6 +11,13 @@ export class ApiError extends Error {
   }
 }
 
+export function isTemporaryError(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    (!error.status || error.status === 429 || error.status >= 500)
+  );
+}
+
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(
   /\/$/,
   '',

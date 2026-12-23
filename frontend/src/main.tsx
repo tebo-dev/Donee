@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/space-grotesk/latin-400.css';
 import '@fontsource/space-grotesk/latin-500.css';
@@ -13,10 +14,19 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/auth.css';
 
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
+      <AppProviders>
+        <App />
+      </AppProviders>
+    ),
+  },
+]);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppProviders>
-      <App />
-    </AppProviders>
+    <RouterProvider router={router} />
   </StrictMode>,
 );

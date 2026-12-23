@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { messageSchema, userSchema, type TokenPair } from './contracts';
 import { AuthContext, type Session } from './auth-context';
+import { isTemporaryError } from '../../lib/api';
 import { SessionClient } from './session-client';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -37,9 +38,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await request('/auth/me', userSchema);
       if (client.snapshot()?.id === id && !logoutPending.current)
         setSession({ status: 'authenticated', user });
-    } catch {
-      if (client.snapshot()?.id === id && !logoutPending.current)
-        setSession({ status: 'unavailable', user: null });
+    } catch (error) {
+      if (client.snapshot()?.id !== id || logoutPending.current) return;
+      // A failed background check doesn't invalidate an already verified session.
+      setSession((previous) =>
+        isTemporaryError(error) && previous.status === 'authenticated'
+          ? previous
+          : { status: 'unavailable', user: null },
+      );
     }
   }, [client, request]);
   useEffect(() => {

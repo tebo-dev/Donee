@@ -3,6 +3,7 @@ import { ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft';
 
 import { GearSix } from '@phosphor-icons/react/dist/csr/GearSix';
 import { useWorkspace, useWorkspaces } from './queries';
+import { isTemporaryError } from '../../lib/api';
 import { createdDate } from './contracts';
 import { WorkspaceError } from './WorkspaceError';
 import { DeleteWorkspace } from './DeleteWorkspace';
@@ -29,7 +30,7 @@ export function WorkspacePage({ settings = false }: { settings?: boolean }) {
         Loading workspace…
       </p>
     );
-  if (query.isError)
+  if (query.isError && (!query.data || !isTemporaryError(query.error)))
     return (
       <WorkspaceError
         error={query.error}
@@ -41,8 +42,8 @@ export function WorkspacePage({ settings = false }: { settings?: boolean }) {
   const workspace = query.data;
   // The current list endpoint returns only owned workspaces. Detail responses do not expose a role or owner ID.
   const canRename =
-    owned.isSuccess &&
-    owned.data.workspaces.some((item) => item.id === workspace.id);
+    (owned.isSuccess || isTemporaryError(owned.error)) &&
+    Boolean(owned.data?.workspaces.some((item) => item.id === workspace.id));
   return (
     <>
       <div className="workspace-breadcrumb">

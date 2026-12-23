@@ -261,6 +261,72 @@ test('keyboard navigation, dirty-close confirmation and failed saves preserve dr
   await expect(first).not.toBeVisible();
 });
 
+test('new drafts survive each close control and browser Back until discarded', async ({
+  page,
+  request,
+}) => {
+  const account = await seed(request);
+  await open(page, account);
+  await page.getByRole('button', { name: 'New task', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const title = dialog.getByLabel('Task title');
+  await title.fill('Keep my draft');
+  for (const close of [
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: 'Cancel' }).click(),
+    () => dialog.getByRole('button', { name: 'Close dialog' }).click(),
+    () => page.goBack(),
+  ]) {
+    await close();
+    await expect(dialog.getByText('Discard your changes?')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(title).toHaveValue('Keep my draft');
+  }
+  await page.goBack();
+  await dialog.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL('/workspaces/' + account.workspace);
+});
+
+test('temporary session checks preserve an edited task and running Pomodoro', async ({
+  page,
+  request,
+}) => {
+  const account = await seed(request);
+  await create(request, account, 'Session test');
+  await open(page, account);
+  const pomodoro = page.getByRole('link', { name: 'Pomodoro', exact: true });
+  await pomodoro.click();
+  await page.getByRole('button', { name: 'Start focus' }).click();
+  await page.getByRole('link', { name: 'Back to workspace' }).click();
+  await page.getByRole('button', { name: /Session test.*To do/ }).click();
+  await page.getByRole('button', { name: 'Edit task', exact: true }).click();
+  const title = page.getByLabel('Task title');
+  await title.fill('Still editing');
+  await page.route(
+    '**/api/auth/me',
+    (route) => route.fulfill({ status: 503, json: {} }),
+    { times: 1 },
+  );
+  for (const status of [503, 200]) {
+    const check = page.waitForResponse((r) => r.url().endsWith('/api/auth/me'));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    expect((await check).status()).toBe(status);
+    await expect(title).toHaveValue('Still editing');
+  }
+  await page.goBack();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(title).toHaveValue('Still editing');
+  await page.getByRole('button', { name: 'Save task', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: /Still editing.*To do/ }),
+  ).toBeVisible();
+  await pomodoro.click();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true }),
+  ).toBeVisible();
+});
+
 test('search includes tasks after first API page and filters reset', async ({
   page,
   request,

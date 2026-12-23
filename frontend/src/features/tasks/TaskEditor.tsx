@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -160,7 +161,7 @@ function EditorForm({
   // Keep the editing baseline stable if a background refetch finishes mid-draft.
   const [task] = useState(initialTask);
   const tags = useTags(workspaceId);
-  const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const form = useForm<TaskForm>({
     resolver: zodResolver(taskFormSchema),
@@ -173,6 +174,24 @@ function EditorForm({
       tagIds: task?.tags.tags.map((tag) => tag.id) || [],
     },
   });
+  const { isDirty } = form.formState;
+  const saved = useRef(false);
+  const blocker = useBlocker(() => isDirty && !saved.current);
+  useEffect(() => {
+    if (!isDirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
+
+  async function finish() {
+    await refresh();
+    saved.current = true;
+    onClose();
+  }
   const save = useMutation({
     mutationFn: (values: TaskForm) => {
       const { tagIds, status, ...fields } = values;
@@ -191,60 +210,49 @@ function EditorForm({
         },
       });
     },
-    onSuccess: async () => {
-      await refresh();
-      onClose();
-    },
+    onSuccess: finish,
   });
   const remove = useMutation({
     mutationFn: () =>
       request(`/tasks/${task!.id}`, messageSchema, { method: 'DELETE' }),
-    onSuccess: async () => {
-      await refresh();
-      onClose();
-    },
+    onSuccess: finish,
   });
   const busy = save.isPending || remove.isPending || attachmentBusy;
-  const close = () => {
+  function keepEditing() {
+    blocker.reset?.();
+    setDeleting(false);
+  }
+  const discarding = blocker.state === 'blocked';
+  function close() {
     if (busy) return;
-    if (form.formState.isDirty) setConfirm('discard');
+    if (discarding || deleting) keepEditing();
     else onClose();
-  };
+  }
   return (
     <Modal title={task ? 'Edit task' : 'New task'} busy={busy} onClose={close}>
-      {confirm ? (
+      {discarding || deleting ? (
         <div className="task-confirm">
-          <h3>
-            {confirm === 'delete'
-              ? 'Delete this task?'
-              : 'Discard your changes?'}
-          </h3>
+          <h3>{discarding ? 'Discard your changes?' : 'Delete this task?'}</h3>
           <p>
-            {confirm === 'delete'
-              ? `“${task?.title}” and its attachments will be permanently deleted.`
-              : 'Your unsaved edits will be lost.'}
+            {discarding
+              ? 'Your unsaved edits will be lost.'
+              : `“${task?.title}” and its attachments will be permanently deleted.`}
           </p>
           <FormError message={remove.error?.message} />
           <div className="task-actions">
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => setConfirm(null)}
-            >
+            <button className="secondary" disabled={busy} onClick={keepEditing}>
               Keep editing
             </button>
             <button
               className="primary"
               disabled={busy}
-              onClick={() =>
-                confirm === 'delete' ? remove.mutate() : onClose()
-              }
+              onClick={() => (discarding ? blocker.proceed() : remove.mutate())}
             >
-              {busy
-                ? 'Deleting…'
-                : confirm === 'delete'
-                  ? 'Delete permanently'
-                  : 'Discard changes'}
+              {discarding
+                ? 'Discard changes'
+                : busy
+                  ? 'Deleting…'
+                  : 'Delete permanently'}
             </button>
           </div>
         </div>
@@ -355,7 +363,7 @@ function EditorForm({
               {canEdit && (
                 <button
                   className="primary"
-                  disabled={busy || (Boolean(task) && !form.formState.isDirty)}
+                  disabled={busy || (Boolean(task) && !isDirty)}
                 >
                   {save.isPending
                     ? 'Saving…'
@@ -383,7 +391,7 @@ function EditorForm({
                   <button
                     className="danger-button"
                     disabled={busy}
-                    onClick={() => setConfirm('delete')}
+                    onClick={() => setDeleting(true)}
                   >
                     Delete task
                   </button>
