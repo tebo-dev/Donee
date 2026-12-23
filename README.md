@@ -16,7 +16,8 @@ Donee is a personal task manager for keeping track of what you’re doing, what�
 - **See what needs attention.** Add due dates, priorities, and tags, then search and filter by status, tag, or date. Sort by due date to see what’s next.
 - **Keep context close.** Attach a reference link, sketch, PDF, or text file to the task it belongs to.
 - **Follow work through.** Mark a task in progress or blocked, complete it, reopen it, or archive it for later reference.
-- **Make it feel like yours.** Pick Matrix, Terminal, Dracula, or Akira. Choose IBM Plex Mono or Fira Code for the small details.
+- **Make it feel like yours.** Choose Koi Garden, Abyss, Firefly Terminal, or Paper Sky. Each theme has an animated ASCII background you can pause. Pick IBM Plex Mono or Fira Code for the small details.
+- **Focus with Pomodoro.** Pick a 25-minute focus session with a 5-minute break or a 50-minute session with a 10-minute break. See your open tasks under the clock, follow the countdown in the tab, and listen for a chime when each phase ends.
 
 **v1 is live and built for individual use.** Shared workspaces and team collaboration are outside this release.
 

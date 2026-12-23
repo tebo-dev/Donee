@@ -1,6 +1,6 @@
 # Donee frontend
 
-Donee's React, TypeScript, and Vite frontend. Includes registration, sign-in, password recovery, account details, workspace browsing, creation, renaming, and deletion, and individual task workflows. Appearance settings offer Matrix, Terminal, Dracula, and Akira themes, plus IBM Plex Mono and Fira Code for inputs and small details.
+Donee's React, TypeScript, and Vite frontend. Includes registration, sign-in, password recovery, account details, workspace browsing, creation, renaming, and deletion, and individual task workflows. Appearance offers four themes with animated ASCII animals. Koi Garden is the default, with Abyss, Firefly Terminal, and Paper Sky also available. You can pause the animation and choose IBM Plex Mono or Fira Code for inputs and small details.
 
 ## Development
 
@@ -39,6 +39,12 @@ On a workspace task page, `j`/`k` or arrows move through rows, `l`/Enter opens a
 
 Separate notes, comments, recurrence, reminders, subtasks, task assignment, and projects are not exposed by the current task API and are not offered. Description is the supported task text field. Editing is enabled for owned workspaces; the server enforces permissions on every operation.
 
+## Pomodoro
+
+Open Pomodoro from the header. Choose 25 minutes of focus and a 5-minute break, or 50 minutes of focus and a 10-minute break. Select a workspace to see its incomplete tasks below the clock.
+
+Start each phase when ready. The tab title follows the clock on the Pomodoro page. A descending chime signals the end of focus and an ascending chime signals the end of a break when browser audio is available. The timer keeps running as you move between pages in Donee. Reloading the tab or signing out resets it.
+
 ## Checks
 
 ```sh
@@ -60,6 +66,7 @@ Use `npm run format` to format changes, `npm run test:watch` for unit tests, and
 - `src/features/auth`: auth pages, form validation, session handling, and recovery flow.
 - `src/features/workspaces`: workspace pages, server-state queries, validation, and mutations.
 - `src/features/tasks`: task lists, editing, tags, attachments, and keyboard workflows.
+- `src/features/pomodoro`: focus and break timer, browser audio, and incomplete tasks.
 - `src/lib`: API transport and error handling.
 - `src/pages`: missing-route page.
 - `src/styles`: theme tokens and global styles.

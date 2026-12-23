@@ -522,6 +522,7 @@ kbd {
   margin-top: 0;
 }
 .workspace-dialog-heading h2 {
+  overflow-wrap: anywhere;
   font-size: 27px;
   font-weight: 500;
   line-height: 1.2;
@@ -529,6 +530,7 @@ kbd {
   margin: 12px 0 0;
 }
 .workspace-dialog-heading .icon-button {
+  flex-shrink: 0;
   margin: -10px -12px 0 0;
 }
 .dialog-description {

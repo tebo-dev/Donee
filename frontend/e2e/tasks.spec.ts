@@ -390,6 +390,28 @@ test('failed loading, invalid links and foreign task IDs do not expose task data
   );
 });
 
+test('a long unbroken task title keeps the close button inside the dialog', async ({
+  page,
+  request,
+}) => {
+  const account = await seed(request);
+  const title = 'donee_launch_video_final_version'.padEnd(76, 'x') + '.mp4';
+  const task = await create(request, account, title);
+  await open(page, account, '?task=' + task.id);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: title })).toBeVisible();
+  const close = dialog.getByRole('button', { name: 'Close dialog' });
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('task views fit mobile and every theme passes accessibility checks', async ({
   page,
   request,
